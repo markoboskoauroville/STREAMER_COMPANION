@@ -8,7 +8,7 @@ SRT=1.5.4; FF=7.1.1
 W="$(mktemp -d)"; cd "$W"
 curl -fsSL "https://github.com/Haivision/srt/archive/refs/tags/v$SRT.tar.gz" | tar xz
 cmake -S "srt-$SRT" -B srtb -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DENABLE_ENCRYPTION=OFF -DENABLE_APPS=OFF -DENABLE_TESTING=OFF \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$W/prefix" -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 >/dev/null
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$W/prefix" -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >/dev/null
 cmake --build srtb -j"$(sysctl -n hw.ncpu)" >/dev/null && cmake --install srtb >/dev/null
 curl -fsSL "https://ffmpeg.org/releases/ffmpeg-$FF.tar.xz" | tar xJ
 cd "ffmpeg-$FF"
