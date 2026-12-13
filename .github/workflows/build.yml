@@ -28,11 +28,16 @@ jobs:
         run: ./tools/build_ffmpeg.sh vendor
       - name: Build
         run: SIGN=- NO_INSTALL=1 ./build.sh
+      - name: Pack
+        run: cd build && ditto -c -k --keepParent "$APP.app" app.zip
+      - name: The build, also when the self-test fails (to test it on the Mac)
+        uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: build/app.zip
       - name: Self-test (engine, synthetic picture and sound to a file)
         timeout-minutes: 3
         run: '"build/$APP.app/Contents/MacOS/StreamerCompanion" --selftest "$RUNNER_TEMP/selftest.ts"'
-      - name: Pack
-        run: cd build && ditto -c -k --keepParent "$APP.app" app.zip
       - name: Release (Latest)
         env:
           GH_TOKEN: ${{ github.token }}
