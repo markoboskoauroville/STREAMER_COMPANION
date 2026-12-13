@@ -95,6 +95,6 @@ enum Site {
         return j["onAir"] as? Bool ?? false
     }
     static func srtURL(path: String, key: String) -> String {
-        "srt://\(RELAY_HOST):\(RELAY_SRT_PORT)?streamid=publish:\(path):stream:\(key)&pkt_size=1316&latency=200000"
+        "srt://\(RELAY_HOST):\(RELAY_SRT_PORT)?streamid=publish:\(path):stream:\(key)&pkt_size=1128&mss=1200&latency=200000"
     }
 }
