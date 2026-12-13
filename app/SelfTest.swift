@@ -51,7 +51,10 @@ enum SelfTest {
         let size = (try? FileManager.default.attributesOfItem(atPath: out)[.size] as? Int) ?? 0
         say("file: \(size) bytes, h264: \(hasV), aac: \(hasA), \(maxVol.components(separatedBy: "] ").last ?? maxVol)")
         let db = maxVol.range(of: "-?[0-9]+(\\.[0-9]+)?(?= dB)", options: .regularExpression).flatMap { Double(maxVol[$0]) } ?? -999
-        let ok = hasV && hasA && size > 100_000 && db > -40
+        // the frames in the file (a flat test picture compresses to very little, so the size says nothing)
+        let fr = info.components(separatedBy: "frame=").last.flatMap { Int($0.trimmingCharacters(in: .whitespaces).prefix { $0.isNumber }) } ?? 0
+        say("frames: \(fr)")
+        let ok = hasV && hasA && size > 10_000 && fr >= 60 && db > -40
         say(ok ? "SELFTEST OK" : "SELFTEST FAILED")
         return ok
     }
