@@ -1,0 +1,40 @@
+# From MANTRA_MANIFEST/workflows/mac-swift.yml (APP, VERSION_FILE changed), plus the stream engine (ffmpeg with SRT, LGPL),
+# built here and cached; nothing is compiled on the Mac.
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  APP: "mantraproduction.org Streamer Companion"
+  VERSION_FILE: app/App.swift
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine cache
+        id: eng
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ffmpeg-7.1.1-srt-1.5.4-${{ hashFiles('tools/build_ffmpeg.sh') }}
+      - name: Engine (ffmpeg 7.1.1 + libsrt 1.5.4, LGPL)
+        if: steps.eng.outputs.cache-hit != 'true'
+        run: ./tools/build_ffmpeg.sh vendor
+      - name: Build
+        run: SIGN=- NO_INSTALL=1 ./build.sh
+      - name: Self-test (engine, synthetic picture and sound to a file)
+        timeout-minutes: 3
+        run: '"build/$APP.app/Contents/MacOS/StreamerCompanion" --selftest "$RUNNER_TEMP/selftest.ts"'
+      - name: Pack
+        run: cd build && ditto -c -k --keepParent "$APP.app" app.zip
+      - name: Release (Latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(sed -n 's/^let VERSION = \([0-9]*\)/\1/p' "$VERSION_FILE")
+          if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" build/app.zip --clobber
+          else gh release create "v$V" build/app.zip --target "$GITHUB_SHA" --latest --title "$APP v$V" --notes "$(git log -1 --format=%s)"; fi
