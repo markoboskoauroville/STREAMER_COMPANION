@@ -1,10 +1,10 @@
 #!/bin/bash
 # The stream engine: an LGPL ffmpeg with SRT, built on the GitHub runner only (never on the Mac). libsrt (MPL-2.0) static, without
-# encryption (the relay takes the key in the streamid), ffmpeg 7.1.1 without --enable-gpl / --enable-nonfree, only macOS's own
+# encryption (the relay takes the key in the streamid), ffmpeg 9.0.1 without --enable-gpl / --enable-nonfree, only macOS's own
 # libraries and frameworks (VideoToolbox H.264, AudioToolbox, SecureTransport, zlib). Usage: tools/build_ffmpeg.sh <out dir>
 set -euo pipefail
 OUT="$(mkdir -p "$1" && cd "$1" && pwd)"
-SRT=1.5.4; FF=7.1.1
+SRT=1.5.4; FF=9.0.1
 W="$(mktemp -d)"; cd "$W"
 curl -fsSL "https://github.com/Haivision/srt/archive/refs/tags/v$SRT.tar.gz" | tar xz
 cmake -S "srt-$SRT" -B srtb -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DENABLE_ENCRYPTION=OFF -DENABLE_APPS=OFF -DENABLE_TESTING=OFF \

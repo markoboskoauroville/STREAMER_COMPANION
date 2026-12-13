@@ -22,8 +22,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor
-          key: ffmpeg-7.1.1-srt-1.5.4-${{ hashFiles('tools/build_ffmpeg.sh') }}
-      - name: Engine (ffmpeg 7.1.1 + libsrt 1.5.4, LGPL)
+          key: ffmpeg-9.0.1-srt-1.5.4-${{ hashFiles('tools/build_ffmpeg.sh') }}
+      - name: Engine (ffmpeg 9.0.1 + libsrt 1.5.4, LGPL)
         if: steps.eng.outputs.cache-hit != 'true'
         run: ./tools/build_ffmpeg.sh vendor
       - name: Build
