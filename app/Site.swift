@@ -7,7 +7,7 @@ import Security
 
 enum Keys {
     static let service = "org.mantraproduction.streamercompanion"
-    static func get(_ account: String) -> String? {
+    static func read(_ account: String) -> String? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account,
                                 kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         var out: AnyObject?
@@ -23,8 +23,8 @@ enum Keys {
     static func remove(_ account: String) {
         SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account] as CFDictionary)
     }
-    static var api: String? { get("site-api-key") }
-    static var relay: String? { get("relay-publish-key") }
+    static var api: String? { read("site-api-key") }
+    static var relay: String? { read("relay-publish-key") }
     static func tail(_ s: String?) -> String { guard let s, s.count > 4 else { return "" }; return "…" + s.suffix(4) }
 
     /// Reads a key file: an "ms_" line is the site's API key, a line of one long word (16+ letters/digits) the relay key.
