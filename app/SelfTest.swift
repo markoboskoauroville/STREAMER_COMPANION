@@ -54,6 +54,7 @@ enum SelfTest {
         // the frames in the file (a flat test picture compresses to very little, so the size says nothing)
         let fr = info.components(separatedBy: "frame=").last.flatMap { Int($0.trimmingCharacters(in: .whitespaces).prefix { $0.isNumber }) } ?? 0
         say("frames: \(fr)")
+        say("ffmpeg says: " + String(info.replacingOccurrences(of: "\r", with: "\n").suffix(900)))
         let ok = hasV && hasA && size > 10_000 && fr >= 60 && db > -40
         say(ok ? "SELFTEST OK" : "SELFTEST FAILED")
         return ok
