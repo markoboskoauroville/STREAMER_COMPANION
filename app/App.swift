@@ -7,7 +7,7 @@
 import SwiftUI
 import AppKit
 
-let VERSION = 2
+let VERSION = 3
 let APP_NAME = "mantraproduction.org Streamer Companion"
 let SITE = "https://stream.mantraproduction.org"
 let RELAY_HOST = "relay.ples-duse.org"

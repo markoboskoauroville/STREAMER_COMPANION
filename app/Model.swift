@@ -43,11 +43,16 @@ final class Model: ObservableObject {
     @Published var sourceNote = ""
     // site
     @Published var events: [SiteEvent] = []
-    @Published var target = "" { didSet { d.set(target, forKey: "target") } }
+    @Published var target = "" { didSet { d.set(target, forKey: "target"); if target != oldValue { recordKnown = false; recording = nil; recordNote = ""; Task { await self.loadRecord() } } } }
     @Published var siteNote = ""
     @Published var newName = ""
     @Published var newListed = true
     @Published var autoStatus = false { didSet { d.set(autoStatus, forKey: "autoStatus") } }
+    @Published var recordOn = false
+    @Published var recordKnown = false
+    @Published var recording: Site.Recording?
+    @Published var recordNote = ""
+    private var recordBusy = false
     @Published var showKeys = false
     @Published var keysNote = ""
     // streaming
@@ -91,6 +96,7 @@ final class Model: ObservableObject {
         slow = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             n += 1
             guard let self else { return }
+            if n % 30 == 0 { Task { await self.loadRecord() } }
             if n % 5 == 0, self.streaming, !self.target.isEmpty { let s = self.target; Task { let on = await Site.onAir(s); await MainActor.run { self.onAir = on } } }
         }
         if Keys.api == nil || Keys.relay == nil { showKeys = true }
@@ -199,6 +205,22 @@ final class Model: ObservableObject {
         let name = newName.trimmingCharacters(in: .whitespaces); guard !name.isEmpty else { return }
         do { let e = try await Site.create(title: name, listed: newListed); newName = ""; await loadEvents(); target = e.slug }
         catch { siteNote = error.localizedDescription }
+    }
+    /// the site's "record this stream to Google Drive" value and the newest recording of the selected stream
+    @MainActor func loadRecord() async {
+        let s = target
+        guard !s.isEmpty, Keys.api != nil, !recordBusy else { return }
+        do { let i = try await Site.record(s); if s == target, !recordBusy { recordOn = i.record; recordKnown = true; recording = i.latest; recordNote = "" } }
+        catch { if s == target { recordNote = error.localizedDescription } }
+    }
+    @MainActor func setRecord(_ on: Bool) async {
+        let s = target
+        guard !s.isEmpty else { return }
+        let before = recordOn
+        recordOn = on; recordBusy = true; recordNote = ""
+        defer { recordBusy = false }
+        do { let i = try await Site.setRecord(s, on); if s == target { recordOn = i.record; recordKnown = true; recording = i.latest } }
+        catch { if s == target { recordOn = before; recordNote = "Could not change recording: " + error.localizedDescription } }
     }
     var targetEvent: SiteEvent? { events.first { $0.slug == target } }
 

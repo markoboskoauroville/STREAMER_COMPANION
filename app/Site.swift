@@ -94,6 +94,22 @@ enum Site {
               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return false }
         return j["onAir"] as? Bool ?? false
     }
+    struct Recording { let state: String; let file: String; let link: String; let duration: Double; let ok: Bool; let note: String }
+    struct RecordInfo { let record: Bool; let latest: Recording? }
+    private static func recInfo(_ j: [String: Any]) -> RecordInfo {
+        let arr = (j["recordings"] as? [[String: Any]]) ?? []
+        // newest by "at" when present, else the first
+        let pick = arr.max { (($0["at"] as? Double) ?? 0) < (($1["at"] as? Double) ?? 0) } ?? arr.first
+        let r = pick.map { Recording(state: $0["state"] as? String ?? "", file: $0["file"] as? String ?? "", link: $0["link"] as? String ?? "",
+                                      duration: ($0["duration"] as? Double) ?? 0, ok: $0["ok"] as? Bool ?? false, note: $0["note"] as? String ?? "") }
+        return RecordInfo(record: j["record"] as? Bool ?? false, latest: r)
+    }
+    static func record(_ slug: String) async throws -> RecordInfo {
+        recInfo(try await req("/api/admin/record?slug=" + (slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? slug)))
+    }
+    static func setRecord(_ slug: String, _ on: Bool) async throws -> RecordInfo {
+        recInfo(try await req("/api/admin/record", ["slug": slug, "on": on]))
+    }
     static func srtURL(path: String, key: String) -> String {
         "srt://\(RELAY_HOST):\(RELAY_SRT_PORT)?streamid=publish:\(path):stream:\(key)&pkt_size=1128&mss=1200&latency=200000"
     }

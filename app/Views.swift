@@ -177,6 +177,8 @@ struct MainView: View {
             if !m.siteNote.isEmpty { Text(m.siteNote).font(.caption).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true) }
             HStack { Text("Address").font(.caption).foregroundColor(.secondary); TextField("slug", text: $m.target).textFieldStyle(.roundedBorder).disabled(m.streaming) }
             Divider()
+            recordBox
+            Divider()
             Caps(t: "New stream")
             TextField("Name, e.g. Božićni koncert 2026", text: $m.newName).textFieldStyle(.roundedBorder).onSubmit { Task { await m.createEvent() } }
             HStack {
@@ -194,6 +196,34 @@ struct MainView: View {
                 Text("v\(VERSION)").font(.caption2).foregroundColor(.secondary)
             }
         }.padding(16)
+    }
+    var recordBox: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Toggle(isOn: Binding(get: { m.recordOn }, set: { v in Task { await m.setRecord(v) } })) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Record to Google Drive").font(.system(size: 12, weight: .semibold))
+                    Text("Snimaj na Google Drive").font(.system(size: 11)).foregroundColor(.secondary)
+                }
+            }.toggleStyle(.switch).disabled(m.target.isEmpty || !m.recordKnown)
+            if m.target.isEmpty { Text("Pick a stream · Odaberi stream").font(.caption2).foregroundColor(.secondary) }
+            if !m.recordNote.isEmpty { Text(m.recordNote).font(.caption).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true) }
+            if let r = m.recording { recordingLine(r) }
+        }
+    }
+    @ViewBuilder func recordingLine(_ r: Site.Recording) -> some View {
+        switch r.state {
+        case "done":
+            let t = Int(r.duration); let hms = String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Recorded · Snimljeno: \(r.file) \(hms), \(r.ok ? "OK" : "check")").font(.caption).foregroundColor(r.ok ? .green : .orange).fixedSize(horizontal: false, vertical: true)
+                if let u = URL(string: r.link), !r.link.isEmpty { Link("Open on Google Drive", destination: u).font(.caption).foregroundColor(.gold) }
+            }
+        case "failed":
+            Text("Recording failed · Snimanje nije uspjelo" + (r.note.isEmpty ? "" : ": " + r.note)).font(.caption).foregroundColor(.red).fixedSize(horizontal: false, vertical: true)
+        default:
+            let w = r.state == "waiting" ? "Waiting · Čeka" : r.state == "assembling" ? "Assembling · Sastavlja se" : r.state == "uploading" ? "Uploading · Šalje se na Drive" : r.state
+            Text(w + (r.file.isEmpty ? "" : ": " + r.file)).font(.caption).foregroundColor(.yellow)
+        }
     }
     func pill(_ s: String) -> some View {
         let c: Color = s == "live" ? .liveRed : s == "soon" ? .gold : .secondary
